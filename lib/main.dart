@@ -1,0 +1,67 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'supabase_config.dart';
+import 'screens/home_page.dart';
+import 'screens/login_page.dart';
+import 'screens/register_page.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (SupabaseConfig.isConfigured) {
+    await Supabase.initialize(
+      url: SupabaseConfig.url,
+      publishableKey: SupabaseConfig.publishableKey,
+    );
+  }
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'Smart_App Supabase',
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+      useMaterial3: true,
+    ),
+    home: SupabaseConfig.isConfigured
+        ? const AuthGate()
+        : const Scaffold(
+            body: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Renseignez l’URL du projet et la clé publique dans '
+                  'lib/supabase_config.dart.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+    routes: {'/register': (_) => const RegisterPage()},
+  );
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Supabase.instance.client.auth;
+    return StreamBuilder<AuthState>(
+      stream: auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        // La session persistée peut déjà être disponible avant
+        // le premier événement du flux.
+        final session = auth.currentSession;
+        return session == null
+            ? const LoginPage()
+            : HomePage(key: ValueKey(session.user.id));
+      },
+    );
+  }
+}
